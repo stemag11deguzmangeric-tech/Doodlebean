@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>DoodleBean ☕</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Patrick+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #3D2712;
+    --ink-mid: #5A3E2B;
+    --ink-light: #7A5C44;
+    --ink-faint: #A08060;
+    --bg: #F5E6CC;
+    --bg-warm: #EDD9B0;
+    --bg-card: #FDF3E3;
+    --bg-deep: #E8D5B0;
+    --accent: #C4623A;
+    --accent-soft: #E8A87C;
+    --green-doodle: #5A7A4A;
+    --blue-doodle: #4A6A8A;
+    --red-doodle: #B84040;
+    --shadow: rgba(61,39,18,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Caveat', cursive;
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== PAPER TEXTURE OVERLAY ===== */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.6;
+  }
+
+  /* ===== SHARED SKETCHY STYLES ===== */
+  .sketchy-border {
+    border: 2.5px solid var(--ink);
+    border-radius: 8px 12px 10px 9px / 10px 8px 12px 11px;
+    position: relative;
+  }
+  .sketchy-border::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border: 1px solid var(--ink-faint);
+    border-radius: 6px 10px 8px 7px / 8px 6px 10px 9px;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .sketchy-btn {
+    font-family: 'Caveat', cursive;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--bg);
+    background: var(--ink);
+    border: 2.5px solid var(--ink);
+    border-radius: 6px 14px 8px 12px / 12px 6px 14px 8px;
+    padding: 10px 28px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.12s, box-shadow 0.12s;
+    box-shadow: 3px 3px 0 var(--ink-mid);
+    letter-spacing: 0.5px;
+    touch-action: manipulation;
+  }
+  .sketchy-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink-mid); }
+  .sketchy-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink-mid); }
+
+  .sketchy-btn.outline {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: 3px 3px 0 var(--ink-faint);
+  }
+  .sketchy-btn.outline:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--ink-faint); }
+
+  .sketchy-input {
+    font-family: 'Caveat', cursive;
+    font-size: 18px;
+    color: var(--ink);
+    background: var(--bg-card);
+    border: 2px solid var(--ink);
+    border-radius: 4px 10px 6px 8px / 8px 4px 10px 6px;
+    padding: 10px 16px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .sketchy-input::placeholder { color: var(--ink-faint); font-style: italic; }
+  .sketchy-input:focus {
+    border-color: var(--accent);
+    box-shadow: 2px 2px 0 var(--accent-soft), inset 0 0 0 1px rgba(196,98,58,0.1);
+  }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    animation: fadeIn 0.3s ease;
+  }
+  .screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ===== APP SHELL ===== */
+  .app-container {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+    background: var(--bg);
+  }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: var(--bg-card);
+    border-top: 2.5px solid var(--ink);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 0 12px;
+    z-index: 100;
+    box-shadow: 0 -3px 12px var(--shadow);
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 6px 16px;
+    border-radius: 8px 12px 10px 9px / 10px 8px 12px 11px;
+    transition: background 0.15s, transform 0.15s;
+    touch-action: manipulation;
+  }
+  .nav-item:hover { background: var(--bg-warm); transform: translateY(-2px); }
+  .nav-item.active { color: var(--accent); }
+  .nav-item svg { width: 26px; height: 26px; }
+  .nav-label { font-size: 12px; font-family: 'Patrick Hand', cursive; }
+
+  /* ===== TOP BAR ===== */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px 10px;
+    border-bottom: 2px dashed var(--ink-faint);
+    background: var(--bg-card);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .app-logo {
+    font-family: 'Shadows Into Light', cursive;
+    font-size: 26px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ===== SCROLL CONTENT ===== */
+  .scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 80px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-faint) transparent;
+  }
+
+  /* =====================
+     SCREEN 1: LOGIN
+  ======================== */
+  #screen-login {
+    background: var(--bg);
+    justify-content: flex-start;
+    padding: 0;
+    overflow-y: auto;
+  }
+
+  .login-illustration {
+    width: 100%;
+    padding: 28px 20px 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .login-card {
+    margin: 16px 20px 40px;
+    padding: 28px 24px;
+    background: var(--bg-card);
+    border: 2.5px solid var(--ink);
+    border-radius: 10px 18px 14px 12px / 14px 10px 18px 12px;
+    box-shadow: 5px 5px 0 var(--ink-mid);
+    position: relative;
+  }
+  .login-card::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1px dashed var(--ink-faint);
+    border-radius: 8px 16px 12px 10px / 12px 8px 16px 10px;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .login-title {
+    font-family: 'Shadows Into Light', cursive;
+    font-size: 32px;
+    text-align: center;
+    margin-bottom: 4px;
+    color: var(--ink);
+  }
+  .login-sub {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 15px;
+    text-align: center;
+    color: var(--ink-faint);
+    margin-bottom: 24px;
+  }
+  .field-group {
+    margin-bottom: 16px;
+  }
+  .field-label {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 14px;
+    color: var(--ink-mid);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .forgot-link {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 13px;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-style: wavy;
+    cursor: pointer;
+    margin: 4px 0 0;
+    display: inline-block;
+  }
+  .login-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0;
+    color: var(--ink-faint);
+    font-family: 'Patrick Hand', cursive;
+    font-size: 14px;
+  }
+  .login-divider::before, .login-divider::after {
+    content: '';
+    flex: 1;
+    height: 1.5px;
+    background: repeating-linear-gradient(90deg, var(--ink-faint) 0, var(--ink-faint) 4px, transparent 4px, transparent 8px);
+  }
+  .signup-link {
+    text-align: center;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 14px;
+    color: var(--ink-faint);
+    margin-top: 16px;
+  }
+  .signup-link span {
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-style: wavy;
+    text-underline-offset: 2px;
+  }
+
+  /* =====================
+     SCREEN 2: HOME FEED
+  ======================== */
+  .stories-row {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 2px dashed var(--ink-faint);
+  }
+  .stories-row::-webkit-scrollbar { display: none; }
+
+  .story-bubble {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: manipulation;
+  }
+  .story-ring {
+    width: 58px; height: 58px;
+    border-radius: 50% 52% 48% 50% / 50% 48% 52% 50%;
+    border: 2.5px solid var(--ink);
+    padding: 3px;
+    background: var(--bg-card);
+    transition: transform 0.15s;
+    position: relative;
+  }
+  .story-ring.has-story {
+    background: linear-gradient(135deg, var(--accent-soft), var(--bg-warm));
+    border-style: dashed;
+  }
+  .story-ring:hover { transform: scale(1.06) rotate(-2deg); }
+  .story-avatar {
+    width: 100%; height: 100%;
+    border-radius: 50% 52% 48% 50% / 50% 48% 52% 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-warm);
+    font-size: 22px;
+  }
+  .story-name {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 11px;
+    color: var(--ink-mid);
+    text-align: center;
+    max-width: 60px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .add-story {
+    width: 52px; height: 52px;
+    border: 2.5px dashed var(--ink-faint);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 22px;
+    transition: background 0.15s;
+    color: var(--ink-faint);
+    margin-top: 3px;
+  }
+  .add-story:hover { background: var(--bg-warm); }
+
+  /* POST CARD */
+  .post-card {
+    margin: 14px 14px 0;
+    background: var(--bg-card);
+    border: 2.5px solid var(--ink);
+    border-radius: 8px 18px 12px 14px / 14px 8px 18px 10px;
+    overflow: hidden;
+    box-shadow: 4px 4px 0 var(--shadow);
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .post-card:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--shadow); }
+
+  /* Torn paper edge */
+  .post-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, transparent 0, transparent 3px, var(--ink-faint) 3px, var(--ink-faint) 4px);
+    opacity: 0.3;
+  }
+
+  .post-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px 8px;
+  }
+  .post-avatar {
+    width: 42px; height: 42px;
+    border-radius: 50% 48% 52% 50% / 50% 52% 48% 50%;
+    border: 2px solid var(--ink);
+    overflow: hidden;
+    background: var(--bg-warm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .post-user-info { flex: 1; }
+  .post-username { font-size: 17px; font-weight: 700; color: var(--ink); }
+  .post-time { font-family: 'Patrick Hand', cursive; font-size: 12px; color: var(--ink-faint); }
+  .post-more {
+    font-size: 22px;
+    color: var(--ink-faint);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 50%;
+    transition: background 0.15s;
+  }
+  .post-more:hover { background: var(--bg-warm); }
+
+  .post-body { padding: 0 14px 10px; }
+  .post-text { font-size: 17px; line-height: 1.5; color: var(--ink); }
+  .post-tags { margin-top: 5px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 13px;
+    color: var(--accent);
+    background: rgba(196,98,58,0.1);
+    border: 1.5px dashed var(--accent-soft);
+    border-radius: 20px;
+    padding: 1px 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tag:hover { background: rgba(196,98,58,0.2); }
+
+  .post-image {
+    width: 100%;
+    min-height: 200px;
+    max-height: 300px;
+    object-fit: cover;
+    border-top: 1.5px dashed var(--ink-faint);
+    border-bottom: 1.5px dashed var(--ink-faint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--bg-warm);
+    position: relative;
+  }
+  .post-image svg { width: 100%; height: 100%; }
+
+  .post-actions {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    gap: 6px;
+    border-top: 1.5px dashed var(--ink-faint);
+  }
+  .action-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 6px 10px 8px 7px / 8px 6px 10px 7px;
+    border: 1.5px solid transparent;
+    font-family: 'Caveat', cursive;
+    font-size: 16px;
+    color: var(--ink-mid);
+    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+    touch-action: manipulation;
+  }
+  .action-btn:hover { background: var(--bg-warm); border-color: var(--ink-faint); transform: scale(1.04); }
+  .action-btn.liked { color: var(--red-doodle); }
+  .action-btn svg { width: 20px; height: 20px; }
+  .action-spacer { flex: 1; }
+
+  /* =====================
+     SCREEN 3: CREATE POST
+  ======================== */
+  .create-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-bottom: 2px dashed var(--ink-faint);
+    background: var(--bg-card);
+  }
+  .back-btn {
+    width: 36px; height: 36px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+    background: transparent;
+    color: var(--ink);
+    touch-action: manipulation;
+  }
+  .back-btn:hover { background: var(--bg-warm); transform: rotate(-5deg); }
+
+  .create-screen-title { font-family: 'Shadows Into Light', cursive; font-size: 24px; color: var(--ink); }
+
+  .create-body { padding: 18px 16px; }
+
+  .upload-zone {
+    width: 100%;
+    min-height: 200px;
+    border: 2.5px dashed var(--ink-mid);
+    border-radius: 10px 18px 14px 12px / 14px 10px 18px 12px;
+    background: var(--bg-warm);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  .upload-zone:hover { background: var(--bg-deep); border-color: var(--accent); }
+  .upload-zone-text { font-family: 'Patrick Hand', cursive; font-size: 15px; color: var(--ink-faint); }
+
+  .canvas-toolbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .tool-btn {
+    width: 38px; height: 38px;
+    border: 2px solid var(--ink-faint);
+    border-radius: 6px 10px 8px 7px / 8px 6px 10px 7px;
+    background: var(--bg-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    touch-action: manipulation;
+  }
+  .tool-btn:hover { background: var(--bg-warm); border-color: var(--ink); transform: scale(1.05); }
+  .tool-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .color-dot {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s;
+    touch-action: manipulation;
+  }
+  .color-dot:hover { transform: scale(1.15); }
+  .color-dot.active { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+
+  .draw-canvas {
+    width: 100%;
+    height: 220px;
+    border: 2.5px solid var(--ink);
+    border-radius: 8px 14px 10px 12px / 12px 8px 14px 10px;
+    background: var(--bg-card);
+    cursor: crosshair;
+    touch-action: none;
+    display: block;
+    margin-bottom: 16px;
+  }
+
+  .sticker-tray {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 8px 0;
+    scrollbar-width: none;
+    margin-bottom: 16px;
+  }
+  .sticker {
+    width: 44px; height: 44px;
+    background: var(--bg-warm);
+    border: 2px solid var(--ink-faint);
+    border-radius: 8px 12px 10px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s, border-color 0.15s;
+    touch-action: manipulation;
+  }
+  .sticker:hover { transform: scale(1.12) rotate(5deg); border-color: var(--accent); }
+
+  .caption-area {
+    position: relative;
+    margin-bottom: 16px;
+  }
+  .caption-textarea {
+    font-family: 'Caveat', cursive;
+    font-size: 18px;
+    color: var(--ink);
+    background: var(--bg-card);
+    border: 2px solid var(--ink);
+    border-radius: 6px 14px 8px 12px / 12px 6px 14px 8px;
+    padding: 12px 14px;
+    width: 100%;
+    min-height: 90px;
+    resize: none;
+    outline: none;
+    line-height: 1.6;
+    transition: border-color 0.2s;
+  }
+  .caption-textarea::placeholder { color: var(--ink-faint); font-style: italic; }
+  .caption-textarea:focus { border-color: var(--accent); }
+  .char-count {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 12px;
+    color: var(--ink-faint);
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  .tag-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .tag-input-row input {
+    flex: 1;
+  }
+  .tag-add-btn {
+    width: 38px; height: 38px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 50%;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s;
+    touch-action: manipulation;
+  }
+  .tag-add-btn:hover { transform: rotate(90deg) scale(1.1); }
+
+  /* =====================
+     SCREEN 4: MESSAGES
+  ======================== */
+  .chat-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1.5px dashed var(--ink-faint);
+    cursor: pointer;
+    transition: background 0.15s;
+    touch-action: manipulation;
+  }
+  .chat-list-item:hover { background: var(--bg-warm); }
+  .chat-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50% 48% 52% 50% / 50% 52% 48% 50%;
+    border: 2px solid var(--ink);
+    background: var(--bg-warm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .online-dot {
+    position: absolute;
+    bottom: 1px; right: 1px;
+    width: 12px; height: 12px;
+    background: var(--green-doodle);
+    border: 2px solid var(--bg-card);
+    border-radius: 50%;
+  }
+  .chat-info { flex: 1; overflow: hidden; }
+  .chat-name { font-size: 18px; font-weight: 700; }
+  .chat-preview { font-family: 'Patrick Hand', cursive; font-size: 13px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .chat-time { font-family: 'Patrick Hand', cursive; font-size: 11px; color: var(--ink-faint); }
+  .unread-badge {
+    background: var(--accent);
+    color: var(--bg);
+    font-family: 'Patrick Hand', cursive;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--ink);
+  }
+
+  /* CHAT CONVERSATION */
+  #screen-chat {
+    display: none;
+    flex-direction: column;
+  }
+  #screen-chat.active { display: flex; }
+  .chat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border-bottom: 2px dashed var(--ink-faint);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 14px;
+    padding-bottom: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bubble-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .bubble-row.me { flex-direction: row-reverse; }
+  .bubble {
+    max-width: 72%;
+    padding: 10px 14px;
+    font-size: 17px;
+    line-height: 1.5;
+    position: relative;
+  }
+  .bubble.them {
+    background: var(--bg-card);
+    border: 2px solid var(--ink);
+    border-radius: 4px 14px 14px 10px / 10px 14px 10px 4px;
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--shadow);
+  }
+  .bubble.me {
+    background: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 14px 4px 10px 14px / 14px 10px 4px 14px;
+    color: var(--bg);
+    box-shadow: 2px 2px 0 var(--ink-light);
+  }
+  .bubble-time { font-family: 'Patrick Hand', cursive; font-size: 11px; opacity: 0.6; margin-top: 3px; display: block; }
+  .bubble-small-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    background: var(--bg-warm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .reaction-bar {
+    position: absolute;
+    bottom: -14px; right: 8px;
+    display: flex;
+    gap: 2px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--ink-faint);
+    border-radius: 20px;
+    padding: 1px 6px;
+    font-size: 13px;
+  }
+  .chat-input-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: var(--bg-card);
+    border-top: 2.5px solid var(--ink);
+    padding: 10px 14px 14px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    z-index: 100;
+  }
+  .chat-input-bar input {
+    flex: 1;
+    font-family: 'Caveat', cursive;
+    font-size: 17px;
+    padding: 8px 14px;
+    background: var(--bg);
+    border: 2px solid var(--ink-faint);
+    border-radius: 20px;
+    outline: none;
+    color: var(--ink);
+    transition: border-color 0.2s;
+  }
+  .chat-input-bar input:focus { border-color: var(--ink); }
+  .send-btn {
+    width: 40px; height: 40px;
+    background: var(--ink);
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--bg);
+    transition: transform 0.15s, background 0.15s;
+    touch-action: manipulation;
+  }
+  .send-btn:hover { transform: scale(1.08) rotate(5deg); background: var(--accent); }
+  .emoji-btn {
+    width: 38px; height: 38px;
+    background: transparent;
+    border: 2px solid var(--ink-faint);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: border-color 0.15s, background 0.15s;
+    touch-action: manipulation;
+  }
+  .emoji-btn:hover { border-color: var(--ink); background: var(--bg-warm); }
+
+  /* Day separator */
+  .day-sep {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+  .day-sep::before, .day-sep::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: repeating-linear-gradient(90deg, var(--ink-faint) 0, var(--ink-faint) 3px, transparent 3px, transparent 7px);
+  }
+
+  /* =====================
+     SCREEN 5: PROFILE
+  ======================== */
+  .profile-header {
+    padding: 20px 16px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+  }
+  .profile-banner {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 120px;
+    background: linear-gradient(135deg, var(--bg-warm), var(--bg-deep));
+    border-bottom: 2.5px dashed var(--ink-faint);
+    overflow: hidden;
+  }
+  .profile-banner-doodles {
+    position: absolute;
+    inset: 0;
+  }
+  .profile-avatar-wrap {
+    width: 86px; height: 86px;
+    position: relative;
+    margin-top: 76px;
+    z-index: 2;
+  }
+  .profile-avatar-frame {
+    width: 86px; height: 86px;
+    border: 3px solid var(--ink);
+    border-radius: 50% 48% 52% 50% / 50% 52% 48% 50%;
+    background: var(--bg-warm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    overflow: hidden;
+    box-shadow: 3px 3px 0 var(--ink-mid);
+    position: relative;
+  }
+  .profile-edit-badge {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 26px; height: 26px;
+    background: var(--ink);
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--bg);
+    font-size: 12px;
+    transition: background 0.15s;
+    touch-action: manipulation;
+  }
+  .profile-edit-badge:hover { background: var(--accent); }
+
+  .profile-info { text-align: center; padding-bottom: 6px; z-index: 2; }
+  .profile-name { font-family: 'Shadows Into Light', cursive; font-size: 26px; color: var(--ink); }
+  .profile-handle { font-family: 'Patrick Hand', cursive; font-size: 14px; color: var(--ink-faint); }
+  .profile-bio { font-size: 16px; color: var(--ink-mid); margin-top: 4px; line-height: 1.4; }
+
+  .profile-stats {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    border-top: 2px dashed var(--ink-faint);
+    border-bottom: 2px dashed var(--ink-faint);
+    margin: 0 -0px;
+    width: 100%;
+    background: var(--bg-card);
+  }
+  .stat-item {
+    flex: 1;
+    text-align: center;
+    padding: 12px 8px;
+    border-right: 1.5px dashed var(--ink-faint);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-item:hover { background: var(--bg-warm); }
+  .stat-num { font-size: 22px; font-weight: 700; color: var(--ink); display: block; }
+  .stat-label { font-family: 'Patrick Hand', cursive; font-size: 12px; color: var(--ink-faint); }
+
+  .profile-actions-row {
+    display: flex;
+    gap: 10px;
+    padding: 14px 16px;
+    width: 100%;
+  }
+  .profile-actions-row .sketchy-btn { flex: 1; font-size: 16px; padding: 8px 12px; }
+
+  .posts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding: 0 0 80px;
+  }
+  .grid-post {
+    aspect-ratio: 1;
+    background: var(--bg-warm);
+    border: 1.5px solid var(--ink-faint);
+    overflow: hidden;
+    cursor: pointer;
+    position: relative;
+    transition: opacity 0.15s;
+    touch-action: manipulation;
+  }
+  .grid-post:hover { opacity: 0.85; }
+  .grid-post svg { width: 100%; height: 100%; }
+  .grid-post-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(61,39,18,0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: white;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .grid-post:hover .grid-post-overlay { background: rgba(61,39,18,0.4); }
+
+  /* Tabs */
+  .profile-tabs {
+    display: flex;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 3px;
+  }
+  .profile-tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 15px;
+    color: var(--ink-faint);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    touch-action: manipulation;
+  }
+  .profile-tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+  /* =====================
+     NOTIFICATION TOAST
+  ======================== */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--ink);
+    color: var(--bg);
+    font-family: 'Patrick Hand', cursive;
+    font-size: 15px;
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: 2px solid var(--ink-mid);
+    z-index: 1000;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    max-width: 320px;
+    text-align: center;
+    box-shadow: 3px 3px 0 var(--shadow);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* =====================
+     LOADING DOODLE OVERLAY
+  ======================== */
+  .splash {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9000;
+    gap: 16px;
+    transition: opacity 0.5s;
+  }
+  .splash.hide { opacity: 0; pointer-events: none; }
+  .splash-logo {
+    font-family: 'Shadows Into Light', cursive;
+    font-size: 42px;
+    color: var(--ink);
+  }
+  .splash-sub {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 16px;
+    color: var(--ink-faint);
+  }
+
+  /* Wiggle animation for interactive elements */
+  @keyframes wiggle {
+    0%,100% { transform: rotate(0deg); }
+    25% { transform: rotate(-3deg); }
+    75% { transform: rotate(3deg); }
+  }
+  .wiggle { animation: wiggle 0.4s ease; }
+
+  /* Doodle line animation */
+  @keyframes drawLine {
+    from { stroke-dashoffset: 100; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Bounce */
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  /* Section header */
+  .section-label {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 13px;
+    color: var(--ink-faint);
+    padding: 10px 16px 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1.5px;
+    background: repeating-linear-gradient(90deg, var(--ink-faint) 0, var(--ink-faint) 3px, transparent 3px, transparent 7px);
+  }
+
+  /* Floating doodle deco */
+  .deco-fixed {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.06;
+    transform: rotate(-12deg);
+    font-size: 80px;
+    bottom: 100px;
+    right: -10px;
+  }
+</style>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- SPLASH SCREEN -->
+  <div class="splash" id="splash">
+    <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M15 55 C15 55 20 30 40 30 C60 30 65 55 65 55" stroke="#5A3E2B" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="100" stroke-dashoffset="100" style="animation: drawLine 1s 0.2s forwards ease-out;"/>
+      <path d="M10 55 L70 55" stroke="#5A3E2B" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="100" stroke-dashoffset="100" style="animation: drawLine 0.8s 0.8s forwards ease-out;"/>
+      <path d="M20 55 L18 65 L62 65 L60 55" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round" fill="none" stroke-dasharray="100" stroke-dashoffset="100" style="animation: drawLine 0.7s 1.3s forwards ease-out;"/>
+      <path d="M40 30 L40 18" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round" fill="none" stroke-dasharray="100" stroke-dashoffset="100" style="animation: drawLine 0.4s 1.7s forwards ease-out;"/>
+      <path d="M34 16 C34 16 37 22 40 18 C43 22 46 16 46 16" stroke="#5A3E2B" stroke-width="2" stroke-linecap="round" fill="none" stroke-dasharray="100" stroke-dashoffset="100" style="animation: drawLine 0.4s 2s forwards ease-out;"/>
+    </svg>
+    <div class="splash-logo">DoodleBean ☕</div>
+    <div class="splash-sub">your cozy corner of the internet~</div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ==================== SCREEN: LOGIN ==================== -->
+  <div class="screen" id="screen-login">
+    <div class="login-illustration">
+      <svg width="260" height="160" viewBox="0 0 260 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Background notebook lines -->
+        <line x1="20" y1="40" x2="240" y2="40" stroke="#A08060" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+        <line x1="20" y1="60" x2="240" y2="60" stroke="#A08060" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+        <line x1="20" y1="80" x2="240" y2="80" stroke="#A08060" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+        <line x1="20" y1="100" x2="240" y2="100" stroke="#A08060" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+        <line x1="20" y1="120" x2="240" y2="120" stroke="#A08060" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+        <!-- Big coffee cup -->
+        <path d="M70 50 C68 50 66 52 66 52 L66 110 C66 116 72 120 80 120 L120 120 C128 120 134 116 134 110 L134 52 C134 52 132 50 130 50 Z" fill="#F5E6CC" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Handle -->
+        <path d="M134 72 C148 72 152 80 152 86 C152 92 148 100 134 100" fill="none" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Steam lines -->
+        <path d="M85 42 C83 36 87 30 85 24" stroke="#5A3E2B" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <path d="M100 38 C98 30 102 24 100 16" stroke="#5A3E2B" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <path d="M115 42 C113 36 117 30 115 24" stroke="#5A3E2B" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <!-- Coffee surface doodle art - heart -->
+        <path d="M91 78 C91 74 85 70 82 74 C79 70 73 74 73 78 C73 84 82 92 82 92 C82 92 91 84 91 78Z" fill="#C4623A" opacity="0.6" stroke="#5A3E2B" stroke-width="1.5"/>
+        <!-- Small stars doodle -->
+        <text x="155" y="50" font-family="serif" font-size="18" fill="#5A3E2B" opacity="0.5" transform="rotate(-15, 155, 50)">✦</text>
+        <text x="175" y="80" font-family="serif" font-size="12" fill="#5A3E2B" opacity="0.4" transform="rotate(10, 175, 80)">✦</text>
+        <text x="160" y="110" font-family="serif" font-size="10" fill="#5A3E2B" opacity="0.3">✦</text>
+        <!-- Notebook/pen -->
+        <path d="M185 50 L195 40 L205 50 L195 60 Z" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M195 60 L193 72 L195 74 L197 72 Z" fill="#5A3E2B"/>
+        <path d="M185 50 L195 40 L205 50" fill="#C4623A" opacity="0.5"/>
+        <!-- Small doodle hearts floating -->
+        <path d="M30 65 C30 63 28 61 26 63 C24 61 22 63 22 65 C22 68 26 72 26 72 C26 72 30 68 30 65Z" fill="none" stroke="#5A3E2B" stroke-width="1.5" opacity="0.5"/>
+        <path d="M235 85 C235 83 233 81 231 83 C229 81 227 83 227 85 C227 88 231 92 231 92 C231 92 235 88 235 85Z" fill="none" stroke="#5A3E2B" stroke-width="1.5" opacity="0.4"/>
+      </svg>
+    </div>
+
+    <div class="login-card">
+      <div class="login-title">welcome back! ✨</div>
+      <div class="login-sub">pour yourself in, it's cozy in here~</div>
+
+      <div class="field-group">
+        <div class="field-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          your name or email
+        </div>
+        <input class="sketchy-input" type="email" placeholder="beannie@doodles.cafe" id="login-email">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          secret word
+        </div>
+        <input class="sketchy-input" type="password" placeholder="••••••••" id="login-pass">
+        <div class="forgot-link">oops, forgot it?</div>
+      </div>
+
+      <button class="sketchy-btn" style="width:100%;text-align:center;margin-top:8px;" onclick="goToFeed()">
+        ☕ brew me in!
+      </button>
+
+      <div class="login-divider">or try with</div>
+
+      <div style="display:flex;gap:10px;">
+        <button class="sketchy-btn outline" style="flex:1;text-align:center;font-size:15px;" onclick="goToFeed()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="vertical-align:middle;margin-right:4px;"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          Google
+        </button>
+        <button class="sketchy-btn outline" style="flex:1;text-align:center;font-size:15px;" onclick="goToFeed()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:middle;margin-right:4px;"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+          Apple
+        </button>
+      </div>
+
+      <div class="signup-link">
+        new here? <span onclick="goToFeed()">start doodling →</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: HOME FEED ==================== -->
+  <div class="screen" id="screen-feed">
+    <div class="top-bar">
+      <div class="app-logo">
+        <svg width="28" height="28" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 16 C5 16 7 8 15 8 C23 8 25 16 25 16" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <path d="M3 16 L27 16" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M6 16 L5 23 L25 23 L24 16" stroke="#5A3E2B" stroke-width="2" stroke-linecap="round" fill="none"/>
+          <path d="M15 8 L15 4" stroke="#5A3E2B" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12 3 C12 3 13.5 5.5 15 4 C16.5 5.5 18 3 18 3" stroke="#5A3E2B" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        </svg>
+        DoodleBean
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div style="cursor:pointer;padding:4px;border-radius:50%;transition:background 0.15s;" onmouseenter="this.style.background='var(--bg-warm)'" onmouseleave="this.style.background=''" onclick="showToast('🔔 3 new notifications!')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><circle cx="18" cy="6" r="3" fill="var(--accent)" stroke="none"/></svg>
+        </div>
+        <div style="cursor:pointer;padding:4px;border-radius:50%;transition:background 0.15s;" onmouseenter="this.style.background='var(--bg-warm)'" onmouseleave="this.style.background=''">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll-content">
+      <!-- Stories -->
+      <div class="stories-row">
+        <div class="story-bubble" onclick="showToast('📖 Adding your story...')">
+          <div class="add-story">+</div>
+          <span class="story-name">you</span>
+        </div>
+        <div class="story-bubble" onclick="showToast('🫖 Viewed beannie_art story!')">
+          <div class="story-ring has-story"><div class="story-avatar">🦊</div></div>
+          <span class="story-name">beannie</span>
+        </div>
+        <div class="story-bubble" onclick="showToast('🎨 Viewed sketchmika story!')">
+          <div class="story-ring has-story"><div class="story-avatar">🐻</div></div>
+          <span class="story-name">sketchmika</span>
+        </div>
+        <div class="story-bubble" onclick="showToast('☕ Viewed coffeelin story!')">
+          <div class="story-ring has-story"><div class="story-avatar">🌸</div></div>
+          <span class="story-name">coffeelin</span>
+        </div>
+        <div class="story-bubble" onclick="showToast('🖊 Viewed inkdrop story!')">
+          <div class="story-ring"><div class="story-avatar">🐱</div></div>
+          <span class="story-name">inkdrop</span>
+        </div>
+        <div class="story-bubble" onclick="showToast('🍩 Viewed toastie story!')">
+          <div class="story-ring has-story"><div class="story-avatar">🐶</div></div>
+          <span class="story-name">toastie</span>
+        </div>
+      </div>
+
+      <!-- Post 1 -->
+      <div class="post-card" id="post1">
+        <div class="post-header">
+          <div class="post-avatar">🦊</div>
+          <div class="post-user-info">
+            <div class="post-username">beannie_art</div>
+            <div class="post-time">✏️ 2 hours ago · from the cozy corner</div>
+          </div>
+          <div class="post-more" onclick="showToast('📋 Options: save, share, report')">···</div>
+        </div>
+        <div class="post-body">
+          <div class="post-text">finally finished my morning coffee doodle 🎉 been practicing my ink work all week and I think I'm finally getting the hang of it!</div>
+          <div class="post-tags">
+            <span class="tag">#doodleart</span>
+            <span class="tag">#inkwork</span>
+            <span class="tag">#morningcoffee</span>
+          </div>
+        </div>
+        <!-- SVG doodle illustration for post -->
+        <div class="post-image">
+          <svg viewBox="0 0 380 220" xmlns="http://www.w3.org/2000/svg">
+            <rect width="380" height="220" fill="#FDF3E3"/>
+            <!-- Background hatching -->
+            <path d="M0 0 L20 20 M10 0 L30 20 M20 0 L40 20 M30 0 L50 20 M40 0 L60 20 M50 0 L70 20 M60 0 L80 20 M70 0 L90 20 M80 0 L100 20 M90 0 L110 20 M100 0 L120 20" stroke="#EDD9B0" stroke-width="1" opacity="0.5"/>
+            <!-- Big coffee cup center -->
+            <path d="M130 50 L130 160 C130 170 150 180 190 180 C230 180 250 170 250 160 L250 50 Z" fill="#F5E6CC" stroke="#5A3E2B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Cup handle -->
+            <path d="M250 80 C280 80 290 100 290 110 C290 120 280 140 250 140" fill="none" stroke="#5A3E2B" stroke-width="3" stroke-linecap="round"/>
+            <!-- Coffee liquid -->
+            <ellipse cx="190" cy="80" rx="50" ry="16" fill="#7A5C44" opacity="0.7"/>
+            <!-- Latte art heart -->
+            <path d="M200 76 C200 72 195 68 190 72 C185 68 180 72 180 76 C180 82 190 90 190 90 C190 90 200 82 200 76Z" fill="#C4623A" opacity="0.8"/>
+            <!-- Steam -->
+            <path d="M165 45 C162 35 168 25 165 15" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <path d="M190 40 C187 28 193 18 190 6" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <path d="M215 45 C212 35 218 25 215 15" stroke="#5A3E2B" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <!-- Saucer -->
+            <ellipse cx="190" cy="175" rx="80" ry="12" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2.5"/>
+            <!-- Small doodle elements -->
+            <circle cx="60" cy="80" r="18" fill="none" stroke="#5A3E2B" stroke-width="2" stroke-dasharray="4 2"/>
+            <text x="50" y="87" font-family="serif" font-size="18" fill="#5A3E2B">☕</text>
+            <path d="M40 120 L80 120 L90 140 L30 140 Z" fill="none" stroke="#5A3E2B" stroke-width="2"/>
+            <path d="M45 130 L75 130 M45 135 L65 135" stroke="#5A3E2B" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- Stars and hearts -->
+            <text x="300" y="70" font-family="serif" font-size="20" fill="#5A3E2B" opacity="0.6" transform="rotate(-10,300,70)">✦</text>
+            <path d="M320 100 C320 97 317 94 314 97 C311 94 308 97 308 100 C308 104 314 110 314 110 C314 110 320 104 320 100Z" fill="none" stroke="#C4623A" stroke-width="2" opacity="0.6"/>
+            <text x="295" y="140" font-family="serif" font-size="14" fill="#5A3E2B" opacity="0.5">✦</text>
+            <text x="330" y="160" font-family="serif" font-size="10" fill="#5A3E2B" opacity="0.4">✦</text>
+            <!-- Signature doodle -->
+            <path d="M310 185 C310 185 315 180 320 185 C325 180 330 185 330 185" stroke="#5A3E2B" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          </svg>
+        </div>
+        <div class="post-actions">
+          <div class="action-btn" id="like-p1" onclick="toggleLike('p1')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span id="like-p1-count">142</span>
+          </div>
+          <div class="action-btn" onclick="showToast('💬 Opening comments...')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>28</span>
+          </div>
+          <div class="action-spacer"></div>
+          <div class="action-btn" onclick="showToast('🔗 Link copied to clipboard!')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          </div>
+          <div class="action-btn" onclick="showToast('🔖 Saved to your journal!')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post 2 - text only doodle style -->
+      <div class="post-card">
+        <div class="post-header">
+          <div class="post-avatar">🐻</div>
+          <div class="post-user-info">
+            <div class="post-username">sketchmika</div>
+            <div class="post-time">✏️ 5 hours ago</div>
+          </div>
+          <div class="post-more" onclick="showToast('📋 Options: save, share, report')">···</div>
+        </div>
+        <div class="post-body">
+          <div class="post-text">rainy day sketching energy 🌧️ there's something about grey skies that makes me want to draw tiny cottages and warm mugs forever... is that relatable or is it just me</div>
+          <div class="post-tags"><span class="tag">#rainyvibes</span><span class="tag">#cottagecore</span><span class="tag">#sketching</span></div>
+        </div>
+        <!-- Quote card style doodle -->
+        <div class="post-image" style="padding:20px;min-height:130px;align-items:center;">
+          <svg viewBox="0 0 380 120" xmlns="http://www.w3.org/2000/svg">
+            <rect width="380" height="120" fill="#FDF3E3"/>
+            <path d="M20 20 L20 80 L360 80 L360 20 Z" fill="none" stroke="#5A3E2B" stroke-width="2" stroke-dasharray="6 3" stroke-linejoin="round"/>
+            <text x="40" y="42" font-family="'Shadows Into Light', cursive" font-size="16" fill="#5A3E2B">"draw until the worries</text>
+            <text x="40" y="64" font-family="'Shadows Into Light', cursive" font-size="16" fill="#5A3E2B">become doodles"</text>
+            <text x="230" y="100" font-family="'Patrick Hand', cursive" font-size="12" fill="#A08060">— mika, 2024</text>
+            <!-- Small rain doodles -->
+            <path d="M340 10 L342 18 M350 6 L352 14 M360 12 L362 20 M330 8 L332 16" stroke="#4A6A8A" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+            <path d="M10 30 L12 38 M5 40 L7 48 M15 50 L17 58" stroke="#4A6A8A" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="post-actions">
+          <div class="action-btn" id="like-p2" onclick="toggleLike('p2')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span id="like-p2-count">89</span>
+          </div>
+          <div class="action-btn" onclick="showToast('💬 Opening comments...')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>14</span>
+          </div>
+          <div class="action-spacer"></div>
+          <div class="action-btn" onclick="showToast('🔗 Link copied!')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          </div>
+          <div class="action-btn" onclick="showToast('🔖 Saved!')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post 3 -->
+      <div class="post-card" style="margin-bottom:14px;">
+        <div class="post-header">
+          <div class="post-avatar">🌸</div>
+          <div class="post-user-info">
+            <div class="post-username">coffeelin</div>
+            <div class="post-time">✏️ yesterday</div>
+          </div>
+          <div class="post-more" onclick="showToast('📋 Options: save, share, report')">···</div>
+        </div>
+        <div class="post-body">
+          <div class="post-text">my new sticker sheet is done!! 🎊 took me 3 weeks of evening doodling sessions but here we are~ dropping these on my shop next friday</div>
+          <div class="post-tags"><span class="tag">#stickers</span><span class="tag">#handdrawn</span><span class="tag">#smallbiz</span></div>
+        </div>
+        <div class="post-image">
+          <svg viewBox="0 0 380 200" xmlns="http://www.w3.org/2000/svg">
+            <rect width="380" height="200" fill="#FDF3E3"/>
+            <!-- Sticker sheet grid lines -->
+            <rect x="30" y="20" width="320" height="160" rx="8" fill="#F5E6CC" stroke="#5A3E2B" stroke-width="2" stroke-dasharray="5 2"/>
+            <!-- Row 1 stickers -->
+            <circle cx="80" cy="60" r="28" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2"/>
+            <text x="64" y="68" font-size="24" font-family="serif">☕</text>
+            <circle cx="155" cy="60" r="28" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2"/>
+            <path d="M165 55 C165 51 162 48 155 52 C148 48 145 51 145 55 C145 61 155 68 155 68 C155 68 165 61 165 55Z" fill="#C4623A" stroke="#5A3E2B" stroke-width="1.5"/>
+            <circle cx="230" cy="60" r="28" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2"/>
+            <text x="214" y="68" font-size="24" font-family="serif">🌿</text>
+            <circle cx="305" cy="60" r="28" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2"/>
+            <text x="289" y="68" font-size="24" font-family="serif">✨</text>
+            <!-- Row 2 stickers -->
+            <rect x="52" y="108" width="56" height="56" rx="8" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2"/>
+            <text x="63" y="142" font-size="28" font-family="serif">📖</text>
+            <rect x="127" y="108" width="56" height="56" rx="8" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2"/>
+            <text x="138" y="142" font-size="28" font-family="serif">🖊</text>
+            <rect x="202" y="108" width="56" height="56" rx="8" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2"/>
+            <text x="213" y="142" font-size="28" font-family="serif">🌙</text>
+            <rect x="277" y="108" width="56" height="56" rx="8" fill="#EDD9B0" stroke="#5A3E2B" stroke-width="2"/>
+            <text x="288" y="142" font-size="28" font-family="serif">🍵</text>
+          </svg>
+        </div>
+        <div class="post-actions">
+          <div class="action-btn" id="like-p3" onclick="toggleLike('p3')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span id="like-p3-count">213</span>
+          </div>
+          <div class="action-btn" onclick="showToast('💬 23 comments!')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>23</span>
+          </div>
+          <div class="action-spacer"></div>
+          <div class="action-btn" onclick="showToast('🔗 Link copied!')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          </div>
+          <div class="action-btn" onclick="showToast('🔖 Saved to your journal!')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: CREATE POST ==================== -->
+  <div class="screen" id="screen-create">
+    <div class="create-top">
+      <button class="back-btn" onclick="goBack()" aria-label="back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="create-screen-title">new doodle ✏️</div>
+      <button class="sketchy-btn" style="font-size:15px;padding:6px 16px;margin-left:auto;" onclick="handlePost()">post it!</button>
+    </div>
+
+    <div class="scroll-content">
+      <div class="create-body">
+
+        <!-- Tab selector: draw or upload -->
+        <div style="display:flex;gap:8px;margin-bottom:16px;">
+          <button class="tool-btn active" id="tab-draw" style="flex:1;width:auto;height:auto;padding:8px;font-family:'Patrick Hand',cursive;font-size:14px;" onclick="setCreateTab('draw')">
+            ✏️ draw it
+          </button>
+          <button class="tool-btn" id="tab-upload" style="flex:1;width:auto;height:auto;padding:8px;font-family:'Patrick Hand',cursive;font-size:14px;" onclick="setCreateTab('upload')">
+            📎 upload
+          </button>
+          <button class="tool-btn" id="tab-sticker" style="flex:1;width:auto;height:auto;padding:8px;font-family:'Patrick Hand',cursive;font-size:14px;" onclick="setCreateTab('sticker')">
+            🎨 stickers
+          </button>
+        </div>
+
+        <!-- Draw canvas -->
+        <div id="draw-panel">
+          <div class="canvas-toolbar">
+            <div class="tool-btn active" id="tool-pen" onclick="setTool('pen')" title="Pen">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <div class="tool-btn" id="tool-marker" onclick="setTool('marker')" title="Marker">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg>
+            </div>
+            <div class="tool-btn" id="tool-eraser" onclick="setTool('eraser')" title="Eraser">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.83l9.9-9.9c.78-.78 2.05-.78 2.83 0l6.1 6.1c.78.78.78 2.05 0 2.83L11 22"/><path d="M6.26 6.26L17.74 17.74"/></svg>
+            </div>
+            <div style="width:1px;height:24px;background:var(--ink-faint);margin:0 4px;"></div>
+            <div class="color-dot active" style="background:#3D2712;" onclick="setColor('#3D2712',this)" data-color="#3D2712"></div>
+            <div class="color-dot" style="background:#C4623A;" onclick="setColor('#C4623A',this)" data-color="#C4623A"></div>
+            <div class="color-dot" style="background:#5A7A4A;" onclick="setColor('#5A7A4A',this)" data-color="#5A7A4A"></div>
+            <div class="color-dot" style="background:#4A6A8A;" onclick="setColor('#4A6A8A',this)" data-color="#4A6A8A"></div>
+            <div class="color-dot" style="background:#B84040;" onclick="setColor('#B84040',this)" data-color="#B84040"></div>
+            <div style="width:1px;height:24px;background:var(--ink-faint);margin:0 4px;"></div>
+            <div class="tool-btn" onclick="clearCanvas()" title="Clear">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4"/></svg>
+            </div>
+          </div>
+          <canvas class="draw-canvas" id="drawCanvas"></canvas>
+        </div>
+
+        <!-- Upload panel -->
+        <div id="upload-panel" style="display:none;">
+          <div class="upload-zone" onclick="showToast('📁 File picker would open here!')">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--ink-faint)" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="upload-zone-text">tap to upload a photo or sketch</div>
+            <div style="font-family:'Patrick Hand',cursive;font-size:12px;color:var(--ink-faint);">PNG, JPG, GIF · max 10MB</div>
+          </div>
+        </div>
+
+        <!-- Sticker panel -->
+        <div id="sticker-panel" style="display:none;">
+          <div class="section-label">doodle stickers</div>
+          <div class="sticker-tray">
+            <div class="sticker" onclick="showToast('☕ Sticker added!')">☕</div>
+            <div class="sticker" onclick="showToast('🖊 Sticker added!')">🖊</div>
+            <div class="sticker" onclick="showToast('📖 Sticker added!')">📖</div>
+            <div class="sticker" onclick="showToast('🌿 Sticker added!')">🌿</div>
+            <div class="sticker" onclick="showToast('✨ Sticker added!')">✨</div>
+            <div class="sticker" onclick="showToast('🍵 Sticker added!')">🍵</div>
+            <div class="sticker" onclick="showToast('🌸 Sticker added!')">🌸</div>
+            <div class="sticker" onclick="showToast('🎨 Sticker added!')">🎨</div>
+            <div class="sticker" onclick="showToast('🌙 Sticker added!')">🌙</div>
+            <div class="sticker" onclick="showToast('⭐ Sticker added!')">⭐</div>
+          </div>
+        </div>
+
+        <!-- Caption -->
+        <div class="section-label">caption</div>
+        <div class="caption-area">
+          <textarea class="caption-textarea" id="captionText" placeholder="what's on your mind? pour it out~" maxlength="280" oninput="updateCharCount()"></textarea>
+          <div class="char-count"><span id="charCount">0</span>/280</div>
+        </div>
+
+        <!-- Tags -->
+        <div class="section-label">tags</div>
+        <div class="tag-input-row">
+          <input class="sketchy-input" id="tagInput" placeholder="#addatag" style="font-size:16px;" onkeydown="if(event.key==='Enter')addTag()">
+          <button class="tag-add-btn" onclick="addTag()">+</button>
+        </div>
+        <div id="tagsDisplay" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;min-height:28px;"></div>
+
+        <!-- Mood picker -->
+        <div class="section-label">vibe check</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;">
+          <div class="sticker" style="font-size:20px;width:50px;height:36px;border-radius:20px;font-family:'Patrick Hand',cursive;padding:0 10px;white-space:nowrap;" onclick="setMood(this,'cozy ☕')">cozy ☕</div>
+          <div class="sticker" style="font-size:20px;width:50px;height:36px;border-radius:20px;font-family:'Patrick Hand',cursive;padding:0 10px;white-space:nowrap;" onclick="setMood(this,'inspired ✨')">inspired ✨</div>
+          <div class="sticker" style="font-size:20px;width:50px;height:36px;border-radius:20px;font-family:'Patrick Hand',cursive;padding:0 10px;white-space:nowrap;" onclick="setMood(this,'focused 📖')">focused 📖</div>
+          <div class="sticker" style="font-size:20px;width:50px;height:36px;border-radius:20px;font-family:'Patrick Hand',cursive;padding:0 10px;white-space:nowrap;" onclick="setMood(this,'dreamy 🌙')">dreamy 🌙</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: MESSAGES LIST ==================== -->
+  <div class="screen" id="screen-messages">
+    <div class="top-bar">
+      <div class="app-logo" style="font-size:22px;">messages ✉️</div>
+      <div class="tool-btn" onclick="showToast('✏️ New message!')" style="border:none;background:transparent;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </div>
+    </div>
+    <div class="scroll-content">
+      <div class="section-label">recent chats</div>
+
+      <div class="chat-list-item" onclick="openChat('beannie_art','🦊')">
+        <div class="chat-avatar">🦊<div class="online-dot"></div></div>
+        <div class="chat-info">
+          <div class="chat-name">beannie_art</div>
+          <div class="chat-preview">omg I love your coffee sketch!!</div>
+        </div>
+        <div class="chat-meta">
+          <span class="chat-time">2m ago</span>
+          <div class="unread-badge">3</div>
+        </div>
+      </div>
+
+      <div class="chat-list-item" onclick="openChat('sketchmika','🐻')">
+        <div class="chat-avatar">🐻</div>
+        <div class="chat-info">
+          <div class="chat-name">sketchmika</div>
+          <div class="chat-preview">yes rainy days are absolutely the best for drawing ugh</div>
+        </div>
+        <div class="chat-meta">
+          <span class="chat-time">1h ago</span>
+        </div>
+      </div>
+
+      <div class="chat-list-item" onclick="openChat('coffeelin','🌸')">
+        <div class="chat-avatar">🌸<div class="online-dot"></div></div>
+        <div class="chat-info">
+          <div class="chat-name">coffeelin</div>
+          <div class="chat-preview">the sticker pack is finally done!!!!</div>
+        </div>
+        <div class="chat-meta">
+          <span class="chat-time">3h ago</span>
+          <div class="unread-badge">1</div>
+        </div>
+      </div>
+
+      <div class="chat-list-item" onclick="openChat('inkdrop','🐱')">
+        <div class="chat-avatar">🐱</div>
+        <div class="chat-info">
+          <div class="chat-name">inkdrop</div>
+          <div class="chat-preview">sent you a drawing 🎨</div>
+        </div>
+        <div class="chat-meta">
+          <span class="chat-time">yesterday</span>
+        </div>
+      </div>
+
+      <div class="chat-list-item" onclick="openChat('toastie_draws','🐶')">
+        <div class="chat-avatar">🐶</div>
+        <div class="chat-info">
+          <div class="chat-name">toastie_draws</div>
+          <div class="chat-preview">have you tried the new brush pens?</div>
+        </div>
+        <div class="chat-meta">
+          <span class="chat-time">2 days ago</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: CHAT CONVERSATION ==================== -->
+  <div class="screen" id="screen-chat">
+    <div class="chat-header">
+      <button class="back-btn" onclick="backToMessages()" aria-label="back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="chat-avatar" style="width:38px;height:38px;font-size:18px;" id="chat-header-avatar">🦊</div>
+      <div style="flex:1;">
+        <div class="chat-name" id="chat-header-name">beannie_art</div>
+        <div style="font-family:'Patrick Hand',cursive;font-size:12px;color:var(--green-doodle);">● online</div>
+      </div>
+      <div class="tool-btn" onclick="showToast('📞 Voice call starting...')" style="border-color:transparent;background:transparent;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.43 2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="day-sep">today ☕</div>
+
+      <div class="bubble-row">
+        <div class="bubble-small-avatar" id="chat-their-avatar">🦊</div>
+        <div>
+          <div class="bubble them">hey!! i saw your post just now, your coffee doodle is SO cute omg 😭</div>
+          <span class="bubble-time">10:24 am</span>
+        </div>
+      </div>
+
+      <div class="bubble-row me">
+        <div>
+          <div class="bubble me">thank youuu!! took me like 3 tries to get the latte art right lol</div>
+          <span class="bubble-time" style="text-align:right;display:block;">10:26 am</span>
+        </div>
+      </div>
+
+      <div class="bubble-row">
+        <div class="bubble-small-avatar" id="chat-their-avatar2">🦊</div>
+        <div>
+          <div class="bubble them">
+            honestly it looks perfect!! also are you going to the doodle meetup next saturday??
+            <div class="reaction-bar">☕ 1</div>
+          </div>
+          <span class="bubble-time">10:28 am</span>
+        </div>
+      </div>
+
+      <div class="bubble-row me">
+        <div>
+          <div class="bubble me">YES i already got my ticket!! bringing my new brush pens ✨</div>
+          <span class="bubble-time" style="text-align:right;display:block;">10:31 am</span>
+        </div>
+      </div>
+
+      <div class="bubble-row">
+        <div class="bubble-small-avatar">🦊</div>
+        <div>
+          <div class="bubble them">yayy! can't wait!! it's gonna be so cozy~</div>
+          <span class="bubble-time">10:32 am</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-bar">
+      <button class="emoji-btn" onclick="showToast('😊 Emoji picker!')">☺</button>
+      <input type="text" id="msgInput" placeholder="write something cozy..." onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="emoji-btn" onclick="showToast('🎨 Attach doodle!')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+      </button>
+      <button class="send-btn" onclick="sendMsg()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: PROFILE ==================== -->
+  <div class="screen" id="screen-profile">
+    <div class="scroll-content" style="padding-bottom:80px;">
+      <div class="profile-header">
+        <!-- Banner -->
+        <div class="profile-banner">
+          <svg class="profile-banner-doodles" viewBox="0 0 430 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 40 C50 20 100 60 150 40 C200 20 250 60 300 40 C350 20 400 60 430 40 L430 120 L0 120 Z" fill="#E8D5B0" opacity="0.6"/>
+            <!-- Doodle elements on banner -->
+            <path d="M30 30 C28 24 32 18 30 12" stroke="#5A3E2B" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.3"/>
+            <path d="M44 35 C42 28 46 20 44 12" stroke="#5A3E2B" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.3"/>
+            <path d="M37 35 L37 20" stroke="#5A3E2B" stroke-width="1.5" stroke-linecap="round" opacity="0.3"/>
+            <path d="M360 20 C358 14 362 8 360 2" stroke="#5A3E2B" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.3"/>
+            <circle cx="390" cy="40" r="15" fill="none" stroke="#5A3E2B" stroke-width="1.5" stroke-dasharray="4 2" opacity="0.3"/>
+            <text x="375" y="47" font-size="14" font-family="serif" opacity="0.25" fill="#5A3E2B">☕</text>
+            <path d="M200 20 C198 18 202 14 200 10 M196 18 C194 20 196 24 194 28" stroke="#5A3E2B" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.25"/>
+            <path d="M100 60 C100 56 96 52 90 56 C84 52 80 56 80 60 C80 66 90 74 90 74 C90 74 100 66 100 60Z" fill="none" stroke="#C4623A" stroke-width="1.5" opacity="0.3"/>
+            <!-- Stars -->
+            <text x="140" y="30" font-size="12" font-family="serif" opacity="0.2" fill="#5A3E2B">✦</text>
+            <text x="280" y="50" font-size="10" font-family="serif" opacity="0.2" fill="#5A3E2B">✦</text>
+          </svg>
+        </div>
+
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar-frame">🐝
+            <div class="profile-edit-badge" onclick="showToast('✏️ Edit avatar!')">✎</div>
+          </div>
+        </div>
+
+        <div class="profile-info">
+          <div class="profile-name">honeybee_draws</div>
+          <div class="profile-handle">@honeybee · she/her</div>
+          <div class="profile-bio">drawing cozy things with brown ink ☕<br>coffee addict & notebook hoarder 📖</div>
+        </div>
+      </div>
+
+      <div class="profile-stats">
+        <div class="stat-item">
+          <span class="stat-num">124</span>
+          <span class="stat-label">posts</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">2.4k</span>
+          <span class="stat-label">beans</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">891</span>
+          <span class="stat-label">brewing</span>
+        </div>
+      </div>
+
+      <div class="profile-actions-row">
+        <button class="sketchy-btn" style="font-size:15px;" onclick="showToast('✏️ Edit profile mode!')">edit profile</button>
+        <button class="sketchy-btn outline" style="font-size:15px;" onclick="showToast('🔗 Profile link copied!')">share</button>
+        <button class="sketchy-btn outline" style="font-size:15px;padding:8px 10px;" onclick="showToast('⚙️ Settings!')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <div class="profile-tabs">
+        <div class="profile-tab active" onclick="switchTab(this)">🖼 posts</div>
+        <div class="profile-tab" onclick="switchTab(this)">🔖 saved</div>
+        <div class="profile-tab" onclick="switchTab(this)">❤️ liked</div>
+      </div>
+
+      <div class="posts-grid">
+        <!-- Grid posts with unique SVG thumbnails -->
+        <div class="grid-post" onclick="showToast('🖼 Opening post...')">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="#EDD9B0"/>
+            <path d="M30 30 L30 90 C30 96 45 100 60 100 C75 100 90 96 90 90 L90 30 Z" fill="#F5E6CC" stroke="#5A3E2B" stroke-width="2"/>
+            <path d="M90 50 C104 50 108 60 108 65 C108 70 104 80 90 80" fill="none" stroke="#5A3E2B" stroke-width="2"/>
+            <path d="M46 50 A14 8 0 1 0 74 50" fill="#7A5C44" opacity="0.7"/>
+            <path d="M68 47 C68 44 65 41 60 44 C55 41 52 44 52 47 C52 51 60 57 60 57 C60 57 68 51 68 47Z" fill="#C4623A" opacity="0.8"/>
+          </svg>
+          <div class="grid-post-overlay">❤️ 142</div>
+        </div>
+        <div class="grid-post" onclick="showToast('🖼 Opening post...')">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="#F5E6CC"/>
+            <path d="M20 20 L20 85 L100 85 L100 20 Z" fill="none" stroke="#5A3E2B" stroke-width="2" stroke-dasharray="4 2"/>
+            <text x="32" y="48" font-family="'Shadows Into Light'" font-size="11" fill="#5A3E2B">"draw until</text>
+            <text x="32" y="64" font-family="'Shadows Into Light'" font-size="11" fill="#5A3E2B">the worries</text>
+            <text x="32" y="80" font-family="'Shadows Into Light'" font-size="11" fill="#5A3E2B">become art"</text>
+          </svg>
+          <div class="grid-post-overlay">❤️ 89</div>
+        </div>
+        <div class="grid-post" onclick="showToast('🖼 Opening post...')">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="#EDD9B0"/>
+            <circle cx="36" cy="42" r="22" fill="#F5E6CC" stroke="#5A3E2B" stroke-width="2"/><text x="22" y="49" font-size="18">☕</text>
+            <circle cx="84" cy="42" r="22" fill="#F5E6CC" stroke="#5A3E2B" stroke-width="2"/><text x="70" y="49" font-size="18">❤️</text>
+            <circle cx="36" cy="88" r="22" fill="#F5E6CC" stroke="#5A3E2B" stroke-width="2"/><text x="22" y="95" font-size="18">✨</text>
+            <circle cx="84" cy="88" r="22" fill="#F5E6CC" stroke="#5A3E2B" stroke-width="2"/><text x="70" y="95" font-size="18">🌿</text>
+          </svg>
+          <div class="grid-post-overlay">❤️ 213</div>
+        </div>
+        <div class="grid-post" onclick="showToast('🖼 Opening post...')">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="#F5E6CC"/>
+            <path d="M15 80 C20 50 40 30 60 25 C80 30 100 50 105 80" fill="none" stroke="#5A3E2B" stroke-width="2"/>
+            <path d="M10 80 L110 80" stroke="#5A3E2B" stroke-width="2"/>
+            <path d="M20 80 L18 95 L102 95 L100 80" stroke="#5A3E2B" stroke-width="1.5" fill="none"/>
+          </svg>
+          <div class="grid-post-overlay">❤️ 56</div>
+        </div>
+        <div class="grid-post" onclick="showToast('🖼 Opening post...')">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="#EDD9B0"/>
+            <path d="M25 60 C25 52 22 46 30 40 C38 34 50 38 50 38 C50 38 52 24 60 20 C68 24 70 38 70 38 C70 38 82 34 90 40 C98 46 95 52 95 60 C95 82 60 100 60 100 C60 100 25 82 25 60Z" fill="#F5E6CC" stroke="#C4623A" stroke-width="2"/>
+          </svg>
+          <div class="grid-post-overlay">❤️ 178</div>
+        </div>
+        <div class="grid-post" onclick="showToast('🖼 Opening post...')">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="#F5E6CC"/>
+            <rect x="20" y="20" width="80" height="80" rx="6" fill="none" stroke="#5A3E2B" stroke-width="2" stroke-dasharray="5 2"/>
+            <text x="38" y="68" font-size="36">🖊</text>
+          </svg>
+          <div class="grid-post-overlay">❤️ 94</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM NAV ==================== -->
+  <nav class="bottom-nav" id="bottomNav">
+    <div class="nav-item active" id="nav-home" onclick="switchScreen('feed')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span class="nav-label">home</span>
+    </div>
+    <div class="nav-item" id="nav-search" onclick="switchScreen('search')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span class="nav-label">explore</span>
+    </div>
+    <div class="nav-item" id="nav-create" onclick="switchScreen('create')" style="position:relative;">
+      <div style="width:48px;height:48px;background:var(--ink);border-radius:50% 48% 52% 50%;display:flex;align-items:center;justify-content:center;border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink-mid);position:absolute;top:-20px;transition:transform 0.15s;" onmouseenter="this.style.transform='scale(1.08) rotate(-5deg)'" onmouseleave="this.style.transform=''">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--bg)" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+      <span class="nav-label" style="margin-top:32px;">doodle</span>
+    </div>
+    <div class="nav-item" id="nav-messages" onclick="switchScreen('messages')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="nav-label">chat</span>
+    </div>
+    <div class="nav-item" id="nav-profile" onclick="switchScreen('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span class="nav-label">profile</span>
+    </div>
+  </nav>
+
+</div>
+
+<script>
+// ===================== STATE =====================
+let currentScreen = 'login';
+let likedPosts = {};
+let tags = [];
+let drawTool = 'pen';
+let drawColor = '#3D2712';
+let isDrawing = false;
+let lastX = 0, lastY = 0;
+let currentChat = { name: '', avatar: '' };
+
+// ===================== SPLASH =====================
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const splash = document.getElementById('splash');
+    splash.classList.add('hide');
+    setTimeout(() => { splash.style.display = 'none'; }, 500);
+    showScreen('login');
+  }, 2800);
+});
+
+// ===================== NAVIGATION =====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('screen-' + id);
+  if (target) target.classList.add('active');
+  currentScreen = id;
+
+  const nav = document.getElementById('bottomNav');
+  const chatScreens = ['chat'];
+  const noNavScreens = ['login', 'chat'];
+  nav.style.display = noNavScreens.includes(id) ? 'none' : 'flex';
+
+  // Update nav active state
+  ['home','search','create','messages','profile'].forEach(n => {
+    document.getElementById('nav-' + n)?.classList.remove('active');
+  });
+  const map = { feed:'home', search:'search', create:'create', messages:'messages', profile:'profile' };
+  if (map[id]) document.getElementById('nav-' + map[id])?.classList.add('active');
+
+  if (id === 'create') initCanvas();
+}
+
+function switchScreen(id) {
+  if (id === 'search') { showToast('🔍 Explore page coming soon!'); return; }
+  showScreen(id);
+}
+
+function goToFeed() {
+  const email = document.getElementById('login-email')?.value;
+  const pass = document.getElementById('login-pass')?.value;
+  showScreen('feed');
+  setTimeout(() => showToast('☕ Welcome back! Your beans are warm~'), 400);
+}
+
+function goBack() {
+  showScreen('feed');
+}
+
+function backToMessages() {
+  showScreen('messages');
+}
+
+// ===================== TOAST =====================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===================== FEED INTERACTIONS =====================
+function toggleLike(postId) {
+  const btn = document.getElementById('like-' + postId);
+  const countEl = document.getElementById('like-' + postId + '-count');
+  likedPosts[postId] = !likedPosts[postId];
+  const count = parseInt(countEl.textContent);
+  countEl.textContent = likedPosts[postId] ? count + 1 : count - 1;
+  btn.classList.toggle('liked', likedPosts[postId]);
+  btn.querySelector('svg').setAttribute('fill', likedPosts[postId] ? 'var(--red-doodle)' : 'none');
+  btn.querySelector('svg').setAttribute('stroke', likedPosts[postId] ? 'var(--red-doodle)' : 'currentColor');
+
+  // Wiggle animation
+  btn.classList.add('wiggle');
+  setTimeout(() => btn.classList.remove('wiggle'), 400);
+
+  if (likedPosts[postId]) showToast('❤️ liked!');
+}
+
+// ===================== CREATE POST =====================
+function setCreateTab(tab) {
+  ['draw','upload','sticker'].forEach(t => {
+    document.getElementById('tab-' + t)?.classList.remove('active');
+    const panel = document.getElementById(t + '-panel');
+    if (panel) panel.style.display = 'none';
+  });
+  document.getElementById('tab-' + tab)?.classList.add('active');
+  const panel = document.getElementById(tab + '-panel');
+  if (panel) panel.style.display = 'block';
+  if (tab === 'draw') initCanvas();
+}
+
+function updateCharCount() {
+  const v = document.getElementById('captionText')?.value || '';
+  const el = document.getElementById('charCount');
+  if (el) el.textContent = v.length;
+}
+
+function addTag() {
+  const input = document.getElementById('tagInput');
+  if (!input) return;
+  let val = input.value.trim().replace(/^#/, '');
+  if (!val) return;
+  tags.push('#' + val);
+  renderTags();
+  input.value = '';
+  showToast('🏷 Tag added!');
+}
+
+function renderTags() {
+  const d = document.getElementById('tagsDisplay');
+  if (!d) return;
+  d.innerHTML = tags.map((t, i) =>
+    `<span class="tag" onclick="removeTag(${i})">${t} ×</span>`
+  ).join('');
+}
+
+function removeTag(i) {
+  tags.splice(i, 1);
+  renderTags();
+}
+
+function setMood(el, mood) {
+  document.querySelectorAll('.sticker').forEach(s => s.style.background = '');
+  el.style.background = 'var(--ink)';
+  el.style.color = 'var(--bg)';
+  showToast('✨ Mood set: ' + mood);
+}
+
+function handlePost() {
+  showToast('🎉 Doodle posted! The world sees it now~');
+  setTimeout(() => showScreen('feed'), 800);
+}
+
+// ===================== DRAWING CANVAS =====================
+function initCanvas() {
+  const canvas = document.getElementById('drawCanvas');
+  if (!canvas || canvas._initialized) return;
+  canvas._initialized = true;
+
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.strokeStyle = drawColor;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.5;
+    // Fill bg
+    ctx.fillStyle = '#FDF3E3';
+    ctx.fillRect(0, 0, rect.width, rect.height);
+  }
+  resize();
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    if (e.touches) {
+      return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+    }
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function startDraw(e) {
+    e.preventDefault();
+    isDrawing = true;
+    const p = getPos(e);
+    lastX = p.x; lastY = p.y;
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+  }
+
+  function draw(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+
+    if (drawTool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = 18;
+    } else if (drawTool === 'marker') {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineWidth = 8;
+      ctx.globalAlpha = 0.4;
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 1;
+    }
+
+    // Add slight wobble for hand-drawn feel
+    const wobble = (Math.random() - 0.5) * 0.8;
+    ctx.strokeStyle = drawTool === 'eraser' ? 'rgba(0,0,0,1)' : drawColor;
+    ctx.lineTo(p.x + wobble, p.y + wobble);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+
+    lastX = p.x; lastY = p.y;
+
+    // Reset alpha
+    ctx.globalAlpha = 1;
+    if (drawTool === 'eraser') ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function stopDraw() { isDrawing = false; }
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', stopDraw);
+  canvas.addEventListener('mouseleave', stopDraw);
+  canvas.addEventListener('touchstart', startDraw, { passive: false });
+  canvas.addEventListener('touchmove', draw, { passive: false });
+  canvas.addEventListener('touchend', stopDraw);
+}
+
+function setTool(tool) {
+  drawTool = tool;
+  ['pen','marker','eraser'].forEach(t => {
+    document.getElementById('tool-' + t)?.classList.remove('active');
+  });
+  document.getElementById('tool-' + tool)?.classList.add('active');
+}
+
+function setColor(color, el) {
+  drawColor = color;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function clearCanvas() {
+  const canvas = document.getElementById('drawCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  ctx.fillStyle = '#FDF3E3';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+  showToast('🗑 Canvas cleared!');
+}
+
+// ===================== MESSAGING =====================
+function openChat(name, avatar) {
+  currentChat = { name, avatar };
+  document.getElementById('chat-header-name').textContent = name;
+  document.getElementById('chat-header-avatar').textContent = avatar;
+  const avatarEls = document.querySelectorAll('[id^="chat-their-avatar"]');
+  avatarEls.forEach(el => el.textContent = avatar);
+  showScreen('chat');
+}
+
+function sendMsg() {
+  const input = document.getElementById('msgInput');
+  const val = input.value.trim();
+  if (!val) return;
+
+  const container = document.getElementById('chatMessages');
+
+  const row = document.createElement('div');
+  row.className = 'bubble-row me';
+  row.innerHTML = `<div><div class="bubble me">${escapeHtml(val)}</div><span class="bubble-time" style="text-align:right;display:block;">${getTime()}</span></div>`;
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+  input.value = '';
+
+  // Simulated reply
+  setTimeout(() => {
+    const replies = [
+      'omg yess!! totally agree ☕',
+      'hahaha okay that\'s actually so cute 😭',
+      'can\'t wait!! bringing my sketchbook too~',
+      'ugh you always say the best things ✨',
+      'okay now I have to draw that lol'
+    ];
+    const reply = replies[Math.floor(Math.random() * replies.length)];
+    const replyRow = document.createElement('div');
+    replyRow.className = 'bubble-row';
+    replyRow.innerHTML = `<div class="bubble-small-avatar">${currentChat.avatar}</div><div><div class="bubble them">${reply}</div><span class="bubble-time">${getTime()}</span></div>`;
+    container.appendChild(replyRow);
+    container.scrollTop = container.scrollHeight;
+  }, 1200 + Math.random() * 800);
+}
+
+function getTime() {
+  const now = new Date();
+  return now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+}
+
+function escapeHtml(text) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(text));
+  return d.innerHTML;
+}
+
+// ===================== PROFILE =====================
+function switchTab(el) {
+  document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  showToast('🔄 Switching to ' + el.textContent + ' tab...');
+}
+
+// ===================== INIT =====================
+// Start with login hidden behind splash
+document.getElementById('screen-login').classList.add('active');
+document.getElementById('bottomNav').style.display = 'none';
+</script>
+</body>
+</html>
